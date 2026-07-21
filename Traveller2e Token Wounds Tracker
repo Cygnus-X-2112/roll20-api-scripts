@@ -1,0 +1,43 @@
+// Roll20 API Script: Auto-sync Bar1 with Bar2+Bar3+Bar4 (No Looping)
+// Author: ChatGPT+Cygnus-X-2112
+// Description: Keeps Bar1 and Bar1 Max in sync with the sum of Bar2-4 values and maxes.
+//              Prevents infinite loops by only reacting to changes in Bar2-4.
+
+on('change:graphic', function(obj, prev) {
+    try {
+        // Detect if Bar2, Bar3, or Bar4 (value or max) actually changed
+        const barsChanged =
+            obj.get('bar2_value') !== prev.bar2_value ||
+            obj.get('bar3_value') !== prev.bar3_value ||
+            obj.get('bar4_value') !== prev.bar4_value ||
+            obj.get('bar2_max')   !== prev.bar2_max   ||
+            obj.get('bar3_max')   !== prev.bar3_max   ||
+            obj.get('bar4_max')   !== prev.bar4_max;
+
+        if (!barsChanged) return; // Exit if only Bar1 changed
+
+        // Parse values safely (default to 0 if empty or invalid)
+        const bar2 = parseFloat(obj.get('bar2_value')) || 0;
+        const bar3 = parseFloat(obj.get('bar3_value')) || 0;
+        const bar4 = parseFloat(obj.get('bar4_value')) || 0;
+
+        const bar2Max = parseFloat(obj.get('bar2_max')) || 0;
+        const bar3Max = parseFloat(obj.get('bar3_max')) || 0;
+        const bar4Max = parseFloat(obj.get('bar4_max')) || 0;
+
+        // Calculate sums
+        const sumValue = bar2 + bar3 + bar4;
+        const sumMax = bar2Max + bar3Max + bar4Max;
+
+        // Only update if different from current Bar1 values
+        if (sumValue !== parseFloat(obj.get('bar1_value')) ||
+            sumMax !== parseFloat(obj.get('bar1_max'))) {
+            obj.set({
+                bar1_value: sumValue,
+                bar1_max: sumMax
+            });
+        }
+    } catch (err) {
+        sendChat('System', `/w gm Error syncing bars: ${err.message}`);
+    }
+});
